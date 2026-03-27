@@ -415,4 +415,37 @@ impl LlamaContext<'_> {
     pub unsafe fn set_state_data(&mut self, src: &[u8]) -> usize {
         unsafe { llama_cpp_sys_2::llama_set_state_data(self.context.as_ptr(), src.as_ptr()) }
     }
+
+    /// Get size needed for per-sequence state save with flags.
+    pub fn get_state_seq_size_ext(&self, seq_id: i32, flags: u32) -> usize {
+        // llama_state_seq_get_size_ext might not be in bindgen — declare manually
+        extern "C" {
+            fn llama_state_seq_get_size_ext(
+                ctx: *mut std::ffi::c_void, seq_id: i32, flags: u32,
+            ) -> usize;
+        }
+        unsafe { llama_state_seq_get_size_ext(self.context.as_ptr() as *mut _, seq_id, flags) }
+    }
+
+    /// Save per-sequence state with flags. flags=1 for PARTIAL_ONLY (recurrent only).
+    pub unsafe fn save_state_seq_ext(&self, dst: *mut u8, size: usize, seq_id: i32, flags: u32) -> usize {
+        extern "C" {
+            fn llama_state_seq_get_data_ext(
+                ctx: *mut std::ffi::c_void, dst: *mut u8, size: usize,
+                seq_id: i32, flags: u32,
+            ) -> usize;
+        }
+        unsafe { llama_state_seq_get_data_ext(self.context.as_ptr() as *mut _, dst, size, seq_id, flags) }
+    }
+
+    /// Restore per-sequence state with flags. flags=1 for PARTIAL_ONLY (recurrent only).
+    pub unsafe fn restore_state_seq_ext(&mut self, src: *const u8, size: usize, seq_id: i32, flags: u32) -> usize {
+        extern "C" {
+            fn llama_state_seq_set_data_ext(
+                ctx: *mut std::ffi::c_void, src: *const u8, size: usize,
+                seq_id: i32, flags: u32,
+            ) -> usize;
+        }
+        unsafe { llama_state_seq_set_data_ext(self.context.as_ptr() as *mut _, src, size, seq_id, flags) }
+    }
 }

@@ -96,6 +96,18 @@ impl LlamaContext<'_> {
         Ok(unsafe { llama_cpp_sys_2::llama_memory_seq_rm(mem, src, p0, p1) })
     }
 
+    /// Remove attention KV entries only (skip recurrent state) for hybrid models.
+    /// For non-hybrid models, falls back to regular seq_rm.
+    /// Used by speculative decoding rollback where recurrent state is restored separately.
+    pub fn attn_only_seq_rm(
+        &mut self,
+        seq_id: i32,
+        p0: i32,
+        p1: i32,
+    ) -> bool {
+        unsafe { llama_cpp_sys_2::llama_memory_attn_only_seq_rm(self.context.as_ptr(), seq_id, p0, p1) }
+    }
+
     /// Clear the KV cache
     pub fn clear_kv_cache(&mut self) {
         let mem = unsafe { llama_cpp_sys_2::llama_get_memory(self.context.as_ptr()) };

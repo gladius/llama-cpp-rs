@@ -367,6 +367,62 @@ impl<'model> LlamaContext<'model> {
     pub fn print_memory_breakdown(&self) {
         unsafe { llama_cpp_sys_2::llama_memory_breakdown_print(self.context.as_ptr()) }
     }
+
+    /// Get the raw llama_context pointer for direct FFI calls.
+    /// # Safety
+    /// The caller must not free the pointer or use it after this context is dropped.
+    pub fn as_ptr(&self) -> *mut llama_cpp_sys_2::llama_context {
+        self.context.as_ptr()
+    }
+
+    /// Set a control vector (concept vector) on this context.
+    /// The vector is added to the residual stream after FFN output at the specified layers.
+    ///
+    /// `data`: flat buffer of n_embd × n_layers floats (starting from layer 1)
+    /// `n_embd`: embedding dimension for a single layer
+    /// `il_start`, `il_end`: inclusive layer range
+    ///
+    /// Pass empty data to clear the vector.
+    pub fn set_control_vector(
+        &mut self,
+        data: &[f32],
+        n_embd: i32,
+        il_start: i32,
+        il_end: i32,
+    ) -> Result<(), i32> {
+        let result = unsafe {
+            llama_cpp_sys_2::llama_set_adapter_cvec(
+                self.context.as_ptr(),
+                data.as_ptr(),
+                data.len(),
+                n_embd,
+                il_start,
+                il_end,
+            )
+        };
+        if result != 0 {
+            return Err(result);
+        }
+        Ok(())
+    }
+
+    /// Clear any active control vector.
+    pub fn clear_control_vector(&mut self) -> Result<(), i32> {
+        let result = unsafe {
+            llama_cpp_sys_2::llama_set_adapter_cvec(
+                self.context.as_ptr(),
+                std::ptr::null(),
+                0,
+                0,
+                0,
+                0,
+            )
+        };
+        if result != 0 {
+            return Err(result);
+        }
+        Ok(())
+    }
 }
 
 impl Drop for LlamaContext<'_> {

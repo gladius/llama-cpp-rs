@@ -698,4 +698,21 @@ impl LlamaContextParams {
     pub fn kv_unified(&self) -> bool {
         self.context_params.kv_unified
     }
+
+    /// Set the eval callback for intercepting tensor computations during forward passes.
+    /// The callback fires for every tensor in the computation graph.
+    ///
+    /// # Safety
+    /// The callback function pointer must remain valid for the lifetime of any context
+    /// created with these params. The user_data pointer must be valid when the callback fires.
+    #[must_use]
+    pub unsafe fn with_eval_callback(
+        mut self,
+        callback: llama_cpp_sys_2::ggml_backend_sched_eval_callback,
+        user_data: *mut std::ffi::c_void,
+    ) -> Self {
+        self.context_params.cb_eval = callback;
+        self.context_params.cb_eval_user_data = user_data;
+        self
+    }
 }

@@ -448,4 +448,90 @@ impl LlamaContext<'_> {
         }
         unsafe { llama_state_seq_set_data_ext(self.context.as_ptr() as *mut _, src, size, seq_id, flags) }
     }
+
+    // ═══════════════════════════════════════════════
+    // Membrane — neural memory substrate
+    // ═══════════════════════════════════════════════
+
+    /// Extract per-layer K/V from the KV cache into a membrane context.
+    /// Returns an opaque pointer to the membrane context, or null on failure.
+    /// The caller must free the returned context with `membrane_free`.
+    pub fn membrane_extract(&self, seq_id: i32) -> *mut std::ffi::c_void {
+        extern "C" {
+            fn llama_membrane_extract(
+                ctx: *mut std::ffi::c_void, seq_id: i32,
+            ) -> *mut std::ffi::c_void;
+        }
+        unsafe { llama_membrane_extract(self.context.as_ptr() as *mut _, seq_id) }
+    }
+
+    /// Activate a membrane context — future decodes inject its K/V into attention layers.
+    pub fn membrane_activate(&mut self, mem_ctx: *mut std::ffi::c_void) {
+        extern "C" {
+            fn llama_membrane_activate(
+                ctx: *mut std::ffi::c_void, mem_ctx: *mut std::ffi::c_void,
+            );
+        }
+        unsafe { llama_membrane_activate(self.context.as_ptr() as *mut _, mem_ctx) }
+    }
+
+    /// Deactivate membrane (stop injecting memory K/V).
+    pub fn membrane_deactivate(&mut self) {
+        extern "C" {
+            fn llama_membrane_deactivate(ctx: *mut std::ffi::c_void);
+        }
+        unsafe { llama_membrane_deactivate(self.context.as_ptr() as *mut _) }
+    }
+
+    /// Get the number of memory tokens in a membrane context.
+    pub fn membrane_n_tokens(mem_ctx: *const std::ffi::c_void) -> i32 {
+        extern "C" {
+            fn llama_membrane_n_tokens(mem_ctx: *const std::ffi::c_void) -> i32;
+        }
+        unsafe { llama_membrane_n_tokens(mem_ctx) }
+    }
+
+    /// Free a membrane context.
+    pub fn membrane_free(mem_ctx: *mut std::ffi::c_void) {
+        extern "C" {
+            fn llama_membrane_free(mem_ctx: *mut std::ffi::c_void);
+        }
+        unsafe { llama_membrane_free(mem_ctx) }
+    }
+
+    /// Merge two membrane contexts into a new combined one.
+    /// K/V from both are concatenated along the token dimension.
+    /// Returns null on failure.
+    pub fn membrane_merge(a: *const std::ffi::c_void, b: *const std::ffi::c_void) -> *mut std::ffi::c_void {
+        extern "C" {
+            fn llama_membrane_merge(a: *const std::ffi::c_void, b: *const std::ffi::c_void) -> *mut std::ffi::c_void;
+        }
+        unsafe { llama_membrane_merge(a, b) }
+    }
+
+    /// Get the total bytes needed to serialize a membrane context.
+    pub fn membrane_serialize_size(mem_ctx: *const std::ffi::c_void) -> usize {
+        extern "C" {
+            fn llama_membrane_serialize_size(mem_ctx: *const std::ffi::c_void) -> usize;
+        }
+        unsafe { llama_membrane_serialize_size(mem_ctx) }
+    }
+
+    /// Serialize membrane to a byte buffer.
+    /// Returns true on success.
+    pub fn membrane_serialize(mem_ctx: *const std::ffi::c_void, buf: *mut u8, buf_size: usize) -> bool {
+        extern "C" {
+            fn llama_membrane_serialize(mem_ctx: *const std::ffi::c_void, buf: *mut u8, buf_size: usize) -> bool;
+        }
+        unsafe { llama_membrane_serialize(mem_ctx, buf, buf_size) }
+    }
+
+    /// Deserialize membrane from a byte buffer.
+    /// Returns a new membrane context (caller must free), or null on failure.
+    pub fn membrane_deserialize(buf: *const u8, buf_size: usize) -> *mut std::ffi::c_void {
+        extern "C" {
+            fn llama_membrane_deserialize(buf: *const u8, buf_size: usize) -> *mut std::ffi::c_void;
+        }
+        unsafe { llama_membrane_deserialize(buf, buf_size) }
+    }
 }

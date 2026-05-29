@@ -534,4 +534,13 @@ impl LlamaContext<'_> {
         }
         unsafe { llama_membrane_deserialize(buf, buf_size) }
     }
+
+    /// Create a new membrane containing only the selected layers' K/V data.
+    /// Returns a new membrane context (caller must free), or null on failure.
+    pub fn membrane_select_layers(mem_ctx: *const std::ffi::c_void, layer_ids: *const i32, n_layers: i32) -> *mut std::ffi::c_void {
+        extern "C" {
+            fn llama_membrane_select_layers(mem_ctx: *const std::ffi::c_void, layer_ids: *const i32, n_layers: i32) -> *mut std::ffi::c_void;
+        }
+        unsafe { llama_membrane_select_layers(mem_ctx, layer_ids, n_layers) }
+    }
 }
